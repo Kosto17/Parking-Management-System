@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+
+{% block title %}Parking Records & History - ParkingPro{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Parking Sessions & Records</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        {% if current_user.role == 'user' %}
+          Your vehicle parking records, entry/exit logs, and duration timestamps.
+        {% else %}
+          Audit records of all vehicles, timestamps, operational staff, and statuses.
+        {% endif %}
+      </p>
+    </div>
+
+    <!-- Export / Print button -->
+    <button onclick="window.print()" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold rounded-xl text-xs shadow-sm transition">
+      <i data-lucide="printer" class="w-4 h-4"></i>
+      <span>Print Report</span>
+    </button>
+  </div>
+
+  <!-- Search & Filter Form -->
+  <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+    <form action="{{ url_for('history') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      
+      <!-- Plate Filter -->
+      <div>
+        <label for="plate" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Plate Number</label>
+        <input type="text" id="plate" name="plate" value="{{ plate }}"
+          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono font-bold focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          placeholder="Search plate...">
+      </div>
+
+      <!-- Slot Filter -->
+      <div>
+        <label for="slot" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Slot Code</label>
+        <input type="text" id="slot" name="slot" value="{{ slot }}"
+          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          placeholder="e.g. Slot-05">
+      </div>
+
+      <!-- Status Filter -->
+      <div>
+        <label for="status" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+        <select id="status" name="status"
+          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <option value="all" {% if status == 'all' %}selected{% endif %}>All Records</option>
+          <option value="active" {% if status == 'active' %}selected{% endif %}>Actively Parked</option>
+          <option value="completed" {% if status == 'completed' %}selected{% endif %}>Completed Exits</option>
+        </select>
+      </div>
+
+      <!-- Date Filter -->
+      <div>
+        <label for="date" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">Date</label>
+        <input type="date" id="date" name="date" value="{{ date }}"
+          class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-blue-500 focus:outline-none">
+      </div>
+
+      <!-- Buttons -->
+      <div class="flex items-end gap-2">
+        <button type="submit"
+          class="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg text-xs transition flex items-center justify-center gap-1 shadow-sm">
+          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filter
+        </button>
+        <a href="{{ url_for('history') }}"
+          class="py-2 px-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold rounded-lg text-xs transition">
+          Reset
+        </a>
+      </div>
+
+    </form>
+  </div>
+
+  <!-- Records Table -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    
+    {% if sessions %}
+    <!-- Mobile Card View -->
+    <div class="divide-y divide-slate-100 sm:hidden">
+      {% for s in sessions %}
+      <div class="p-4 space-y-2.5">
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="font-mono text-sm font-bold text-slate-900 block">{{ s.vehicle_plate }}</span>
+            <span class="text-[10px] text-slate-500 font-medium">{{ s.vehicle_type }} &bull; {{ s.slot_code }} (Zone {{ s.zone }})</span>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-md 
+            {% if s.status == 'active' %}bg-rose-100 text-rose-800 border border-rose-200
+            {% else %}bg-emerald-100 text-emerald-800 border border-emerald-200{% endif %}">
+            {{ s.status }}
+          </span>
+        </div>
+
+        <div class="text-xs text-slate-600 space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Entry:</span>
+            <span class="font-medium">{{ s.entry_time }}</span>
+          </div>
+          {% if s.exit_time %}
+          <div class="flex justify-between">
+            <span class="text-slate-400">Exit:</span>
+            <span class="font-medium">{{ s.exit_time }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Duration:</span>
+            <span class="font-bold text-blue-700">
+              {% if s.duration_minutes %}
+                {{ s.duration_minutes // 60 }}h {{ s.duration_minutes % 60 }}m
+              {% else %}N/A{% endif %}
+            </span>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if s.status == 'active' %}
+        <form action="{{ url_for('exit_vehicle', session_id=s.id) }}" method="POST"
+              onsubmit="return confirm('Check out vehicle {{ s.vehicle_plate }}?');">
+          <button type="submit"
+            class="w-full py-1.5 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded-lg text-xs flex items-center justify-center gap-1 shadow-sm transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>Register Exit</span>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Desktop Table View -->
+    <div class="hidden sm:block overflow-x-auto">
+      <table class="w-full text-left text-sm text-slate-600">
+        <thead class="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500 border-b border-slate-100">
+          <tr>
+            <th class="py-3 px-4">Vehicle Plate</th>
+            <th class="py-3 px-4">Type</th>
+            <th class="py-3 px-4">Slot</th>
+            <th class="py-3 px-4">Entry Time</th>
+            <th class="py-3 px-4">Exit Time</th>
+            <th class="py-3 px-4">Duration</th>
+            <th class="py-3 px-4">Status</th>
+            <th class="py-3 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for s in sessions %}
+          <tr class="hover:bg-slate-50/70 transition">
+            <td class="py-3.5 px-4 font-mono font-bold text-slate-900">{{ s.vehicle_plate }}</td>
+            <td class="py-3.5 px-4 text-xs">{{ s.vehicle_type }}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2 py-0.5 text-xs font-semibold rounded bg-slate-100 text-slate-700 border border-slate-200">
+                {{ s.slot_code }}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-xs font-medium">{{ s.entry_time }}</td>
+            <td class="py-3.5 px-4 text-xs text-slate-500">{{ s.exit_time or '—' }}</td>
+            <td class="py-3.5 px-4 text-xs font-semibold text-blue-700">
+              {% if s.duration_minutes %}
+                {{ s.duration_minutes // 60 }}h {{ s.duration_minutes % 60 }}m
+              {% else %}
+                <span class="text-rose-600">In Progress</span>
+              {% endif %}
+            </td>
+            <td class="py-3.5 px-4">
+              <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full 
+                {% if s.status == 'active' %}bg-rose-100 text-rose-800
+                {% else %}bg-emerald-100 text-emerald-800{% endif %}">
+                {{ s.status|upper }}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              {% if s.status == 'active' %}
+              <form action="{{ url_for('exit_vehicle', session_id=s.id) }}" method="POST" class="inline-block"
+                    onsubmit="return confirm('Check out vehicle {{ s.vehicle_plate }}?');">
+                <button type="submit"
+                  class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-lg text-xs transition inline-flex items-center gap-1">
+                  <i data-lucide="log-out" class="w-3 h-3"></i>
+                  <span>Exit</span>
+                </button>
+              </form>
+              {% else %}
+              <span class="text-slate-400 text-xs">Completed</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-12 px-4">
+      <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <i data-lucide="search-x" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-sm font-semibold text-slate-800">No parking records found</h3>
+      <p class="text-xs text-slate-500 mt-1">Try clearing or adjusting your search filters.</p>
+    </div>
+    {% endif %}
+
+  </div>
+
+</div>
+{% endblock %}

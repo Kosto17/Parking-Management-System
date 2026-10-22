@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Parking Reports & Analytics - ParkingPro{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Analytics & Utilization Reports</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">
+        Metrics on bay occupancy rates, vehicle mix, and parking turnover across all 50 slots.
+      </p>
+    </div>
+  </div>
+
+  <!-- Key Metrics Grid -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total All-Time Sessions</span>
+      <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">{{ total_sessions }}</h3>
+      <p class="text-[11px] text-blue-600 font-medium mt-1">Recorded through system</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Today's Check-Ins</span>
+      <h3 class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">{{ today_entries }}</h3>
+      <p class="text-[11px] text-emerald-600 font-medium mt-1">Arrivals today</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Avg Parking Duration</span>
+      <h3 class="text-2xl sm:text-3xl font-extrabold text-purple-700 mt-1">{{ avg_duration }}m</h3>
+      <p class="text-[11px] text-purple-600 font-medium mt-1">Turnover rate</p>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Predefined Bays</span>
+      <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">50</h3>
+      <p class="text-[11px] text-slate-400 font-medium mt-1">5 Zones (A to E)</p>
+    </div>
+
+  </div>
+
+  <!-- Vehicle Breakdown & Top Bays Grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    
+    <!-- Vehicle Classification Breakdown -->
+    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <i data-lucide="pie-chart" class="w-5 h-5 text-blue-600"></i>
+        <span>Vehicle Type Distribution</span>
+      </h3>
+
+      <div class="space-y-3">
+        {% for v in vehicle_types %}
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-700">{{ v.vehicle_type }}</span>
+            <span class="text-slate-900 font-bold">{{ v.count }} vehicles</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+            <div class="bg-blue-600 h-2.5 rounded-full"
+                 style="width: {{ [((v.count / (total_sessions or 1)) * 100)|round, 5]|max }}%"></div>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-6">No vehicle history recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Most Utilized Parking Bays -->
+    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
+        <i data-lucide="award" class="w-5 h-5 text-amber-500"></i>
+        <span>Most Popular Parking Bays</span>
+      </h3>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+        {% for slot in top_slots %}
+        <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-center">
+          <span class="text-xs font-black text-slate-900 block">{{ slot.slot_code }}</span>
+          <span class="text-[10px] text-slate-500 font-medium">{{ slot.use_count }} booking(s)</span>
+        </div>
+        {% else %}
+        <p class="text-xs text-slate-400 text-center py-6 col-span-3">No usage statistics recorded yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+  </div>
+
+</div>
+{% endblock %}

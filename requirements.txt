@@ -1,2 +1,3 @@
-# This project uses Python standard-library modules only.
-# Tkinter and SQLite are included with Python. No pip packages are required.
+Flask>=3.0.0
+Werkzeug>=3.0.0
+gunicorn>=21.2.0

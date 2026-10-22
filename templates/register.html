@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Create Parker Account - ParkingPro{% endblock %}
+
+{% block content %}
+<div class="min-h-[80vh] flex flex-col justify-center items-center py-6">
+  <div class="w-full max-w-md">
+    
+    <!-- Header -->
+    <div class="text-center mb-8">
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-600 text-white shadow-xl shadow-blue-500/30 mb-3">
+        <i data-lucide="user-plus" class="w-7 h-7"></i>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Create Parker Account</h1>
+      <p class="text-xs text-slate-500 mt-1">Register to view available slots and manage your vehicle parking</p>
+    </div>
+
+    <!-- Register Card -->
+    <div class="bg-white p-6 sm:p-8 rounded-2xl shadow-xl shadow-slate-200/60 border border-slate-100">
+      <form action="{{ url_for('register') }}" method="POST" class="space-y-4">
+        
+        <div>
+          <label for="username" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Username *</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="at-sign" class="w-4 h-4"></i>
+            </div>
+            <input type="text" id="username" name="username" required autocomplete="username"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="e.g. alex99">
+          </div>
+        </div>
+
+        <div>
+          <label for="full_name" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Full Name *</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="user" class="w-4 h-4"></i>
+            </div>
+            <input type="text" id="full_name" name="full_name" required autocomplete="name"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="e.g. Alex Morgan">
+          </div>
+        </div>
+
+        <div>
+          <label for="phone" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Phone Number</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="phone" class="w-4 h-4"></i>
+            </div>
+            <input type="tel" id="phone" name="phone" autocomplete="tel"
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="e.g. +1 555-0123">
+          </div>
+        </div>
+
+        <div>
+          <label for="password" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Password *</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="lock" class="w-4 h-4"></i>
+            </div>
+            <input type="password" id="password" name="password" required
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="Min 8 chars, 1 letter, 1 number">
+          </div>
+        </div>
+
+        <div>
+          <label for="confirm_password" class="block text-xs font-semibold uppercase tracking-wider text-slate-700 mb-1.5">Confirm Password *</label>
+          <div class="relative">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="check" class="w-4 h-4"></i>
+            </div>
+            <input type="password" id="confirm_password" name="confirm_password" required
+              class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition"
+              placeholder="Confirm your password">
+          </div>
+        </div>
+
+        <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs text-blue-700 flex items-start gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 mt-0.5 flex-shrink-0"></i>
+          <span>Public registration grants regular <strong>Parker</strong> role. Administrative and staff roles are granted strictly by authorized administrators.</span>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/25 transition flex items-center justify-center gap-2 text-sm">
+          <span>Create My Account</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+        </button>
+
+      </form>
+
+      <div class="mt-6 text-center text-xs text-slate-500">
+        Already registered? 
+        <a href="{{ url_for('login') }}" class="font-semibold text-blue-600 hover:text-blue-700 ml-1">Sign In</a>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{
+  "name": "ParkingPro - Mobile Parking Management",
+  "short_name": "ParkingPro",
+  "description": "Smart, mobile-first parking management and slot reservation system",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/static/icons/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/static/icons/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

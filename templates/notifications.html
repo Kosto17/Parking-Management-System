@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}System Notifications - ParkingPro{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">System Notifications</h1>
+      <p class="text-xs sm:text-sm text-slate-500 mt-1">Real-time alerts, new registrations, and critical events</p>
+    </div>
+    <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-700 font-bold text-xs">
+      {{ notifications|length }} items
+    </span>
+  </div>
+
+  <!-- Notifications List -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100 overflow-hidden">
+    {% if notifications %}
+      {% for n in notifications %}
+      <div class="p-4 sm:p-5 flex items-start gap-3.5 hover:bg-slate-50/60 transition">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0
+          {% if n.type == 'success' %}bg-emerald-100 text-emerald-600
+          {% elif n.type == 'warning' %}bg-amber-100 text-amber-600
+          {% elif n.type == 'danger' %}bg-rose-100 text-rose-600
+          {% else %}bg-blue-100 text-blue-600{% endif %}">
+          {% if n.type == 'success' %}<i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          {% elif n.type == 'warning' %}<i data-lucide="alert-triangle" class="w-5 h-5"></i>
+          {% elif n.type == 'danger' %}<i data-lucide="alert-octagon" class="w-5 h-5"></i>
+          {% else %}<i data-lucide="bell" class="w-5 h-5"></i>{% endif %}
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between mb-1">
+            <h4 class="text-sm font-bold text-slate-900 truncate">{{ n.title }}</h4>
+            <span class="text-[10px] text-slate-400 font-mono">{{ n.created_at[:16] }}</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">{{ n.message }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="text-center py-12 px-4">
+        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="bell-off" class="w-6 h-6"></i>
+        </div>
+        <h3 class="text-sm font-semibold text-slate-800">No notifications</h3>
+        <p class="text-xs text-slate-500 mt-1">New user signups and security events will notify you here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

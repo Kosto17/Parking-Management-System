@@ -1,0 +1,102 @@
+/* Mobile-First Parking Management Styling */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1d4ed8;
+  --available-bg: #ecfdf5;
+  --available-border: #a7f3d0;
+  --available-text: #065f46;
+  --occupied-bg: #fff1f2;
+  --occupied-border: #fecdd3;
+  --occupied-text: #9f1239;
+  --unavailable-bg: #f1f5f9;
+  --unavailable-border: #cbd5e1;
+  --unavailable-text: #475569;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Safe area for mobile iPhones / modern Androids */
+.pb-safe {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Slot Card Transitions */
+.slot-card {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+}
+
+.slot-card:active {
+  transform: scale(0.96);
+}
+
+.slot-available {
+  background-color: var(--available-bg);
+  border-color: var(--available-border);
+  color: var(--available-text);
+}
+
+.slot-available:hover {
+  border-color: #34d399;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+}
+
+.slot-occupied {
+  background-color: var(--occupied-bg);
+  border-color: var(--occupied-border);
+  color: var(--occupied-text);
+}
+
+.slot-occupied:hover {
+  border-color: #fb7185;
+  box-shadow: 0 4px 12px rgba(244, 63, 94, 0.15);
+}
+
+.slot-unavailable {
+  background-color: var(--unavailable-bg);
+  border-color: var(--unavailable-border);
+  color: var(--unavailable-text);
+  opacity: 0.85;
+}
+
+/* Pulse animation for available slots */
+@keyframes soft-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.15); }
+}
+
+.indicator-pulse {
+  animation: soft-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Custom modern scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f8fafc;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Install PWA Banner */
+#pwa-install-prompt {
+  animation: slideUp 0.3s ease-out;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
