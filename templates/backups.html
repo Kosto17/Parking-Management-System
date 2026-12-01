@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Backups, Recovery &amp; Hardware Mode - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Database Backups &amp; System Mode</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Create/restore SQLite online snapshots and configure Simulation vs. Hardware integration mode.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <h2 class="text-sm font-bold text-slate-900">Hardware &amp; Arrival Timeout Settings</h2>
+      <form action="{{ url_for('advanced.backups') }}" method="POST" class="space-y-3 text-xs">
+        <input type="hidden" name="action" value="update_settings">
+        <div>
+          <label class="block font-bold uppercase text-slate-500 mb-1">Operation Mode</label>
+          <select name="hardware_mode" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-semibold">
+            <option value="simulation" {% if hw_mode == 'simulation' %}selected{% endif %}>Mode 1: Simulation / Demo Mode</option>
+            <option value="hardware" {% if hw_mode == 'hardware' %}selected{% endif %}>Mode 2: Actual Hardware Integration</option>
+          </select>
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-slate-500 mb-1">Vehicle Arrival Timeout (Seconds)</label>
+          <input type="number" min="30" name="arrival_timeout_seconds" value="{{ timeout_secs }}" class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-slate-900 text-white font-bold rounded-xl">Save Settings</button>
+      </form>
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Database Snapshots</h2>
+        <form action="{{ url_for('advanced.backups') }}" method="POST">
+          <input type="hidden" name="action" value="create_backup">
+          <button type="submit" class="px-3.5 py-2 bg-blue-600 text-white font-bold rounded-xl text-xs">Create Backup Now</button>
+        </form>
+      </div>
+      <div class="divide-y divide-slate-100 text-xs max-h-64 overflow-y-auto">
+        {% for b in backups %}
+        <div class="py-2.5 flex items-center justify-between gap-2">
+          <div>
+            <strong class="font-mono text-slate-900">{{ b.filename }}</strong>
+            <div class="text-[10px] text-slate-400">{{ b.size_kb }} KB &bull; {{ b.created_at }}</div>
+          </div>
+          <div class="flex gap-1.5">
+            <a href="{{ url_for('advanced.download_backup', filename=b.filename) }}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold">Download</a>
+            <form action="{{ url_for('advanced.backups') }}" method="POST" onsubmit="return confirm('Restore database from {{ b.filename }}? A pre-restore snapshot will be saved.');">
+              <input type="hidden" name="action" value="restore_backup"><input type="hidden" name="filename" value="{{ b.filename }}">
+              <button class="px-2.5 py-1 bg-amber-100 hover:bg-amber-200 text-amber-900 rounded-lg font-bold">Restore</button>
+            </form>
+          </div>
+        </div>
+        {% else %}
+        <p class="py-6 text-center text-slate-400">No backups created yet.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

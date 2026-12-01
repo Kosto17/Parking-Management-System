@@ -38,6 +38,7 @@ env/
 *.db
 *.db-journal
 *.db-wal
+backups/
 cookies.txt
 scratch/
 

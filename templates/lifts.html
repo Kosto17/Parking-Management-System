@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Lift Management (2 Lifts) - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Lift Management (3 Floors)</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Monitor operational status, breakdowns, and technician maintenance for both facility lifts.</p>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    {% for l in lifts %}
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-xs font-mono font-bold text-slate-400">{{ l.lift_code }}</span>
+          <h2 class="text-lg font-extrabold text-slate-900">{{ l.name }}</h2>
+          <p class="text-xs text-slate-500">Serves: {{ l.serves_floors }} | Current Floor: <strong>{{ l.current_floor }}</strong></p>
+        </div>
+        <span class="px-3 py-1 rounded-full text-xs font-bold uppercase
+          {% if l.status == 'operational' %}bg-emerald-100 text-emerald-800
+          {% elif l.status == 'maintenance' %}bg-amber-100 text-amber-800
+          {% else %}bg-rose-100 text-rose-800{% endif %}">{{ l.status }}</span>
+      </div>
+      <form action="{{ url_for('staff_infra.lifts') }}" method="POST" class="space-y-3 text-xs pt-3 border-t border-slate-100">
+        <input type="hidden" name="lift_id" value="{{ l.id }}">
+        <div class="grid grid-cols-2 gap-2">
+          <select name="status" class="px-3 py-2 bg-slate-50 border rounded-xl font-semibold">
+            <option value="operational" {% if l.status == 'operational' %}selected{% endif %}>Operational</option>
+            <option value="maintenance" {% if l.status == 'maintenance' %}selected{% endif %}>Maintenance</option>
+            <option value="breakdown" {% if l.status == 'breakdown' %}selected{% endif %}>Breakdown</option>
+          </select>
+          <select name="current_floor" class="px-3 py-2 bg-slate-50 border rounded-xl">
+            <option value="0" {% if l.current_floor == 0 %}selected{% endif %}>Ground Floor (0)</option>
+            <option value="1" {% if l.current_floor == 1 %}selected{% endif %}>First Floor (1)</option>
+            <option value="2" {% if l.current_floor == 2 %}selected{% endif %}>Second Floor (2)</option>
+          </select>
+        </div>
+        <input type="text" name="notes" value="{{ l.notes or '' }}" placeholder="Repair / inspection notes..." class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <button type="submit" class="w-full py-2.5 bg-slate-900 text-white font-bold rounded-xl">Update Lift Status</button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

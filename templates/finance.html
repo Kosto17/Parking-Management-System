@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Finance &amp; Revenue - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Financial Management &amp; Profit/Loss</h1>
+      <p class="text-xs sm:text-sm text-slate-500">Strictly separates Actual Revenue Received from Estimated Charges and Expenses.</p>
+    </div>
+    {% if is_mgmt %}
+    <a href="{{ url_for('pricing_config') }}" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold self-start">Configure Parking Rates</a>
+    {% endif %}
+  </div>
+
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+      <p class="text-[11px] font-bold uppercase text-emerald-700">Actual Revenue (Net)</p>
+      <h3 class="text-2xl font-black text-emerald-900 mt-1">{{ currency }}{{ net_collected }}</h3>
+      <p class="text-[11px] text-emerald-700 mt-0.5">Today: {{ currency }}{{ rev_today }} | Refunds: {{ currency }}{{ ref_total }}</p>
+    </div>
+    <div class="bg-rose-50 p-4 rounded-2xl border border-rose-200">
+      <p class="text-[11px] font-bold uppercase text-rose-700">Total Expenses</p>
+      <h3 class="text-2xl font-black text-rose-900 mt-1">{{ currency }}{{ total_expenses }}</h3>
+      <p class="text-[11px] text-rose-700 mt-0.5">Salaries, Utilities, Maint.</p>
+    </div>
+    <div class="bg-blue-50 p-4 rounded-2xl border border-blue-200">
+      <p class="text-[11px] font-bold uppercase text-blue-700">Net Profit / Loss</p>
+      <h3 class="text-2xl font-black {% if net_profit >= 0 %}text-blue-900{% else %}text-rose-700{% endif %} mt-1">{{ currency }}{{ net_profit }}</h3>
+      <p class="text-[11px] text-blue-700 mt-0.5">Revenue &minus; Expenses</p>
+    </div>
+    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+      <p class="text-[11px] font-bold uppercase text-amber-700">Pending Balances</p>
+      <h3 class="text-2xl font-black text-amber-900 mt-1">{{ currency }}{{ pending_total }}</h3>
+      <p class="text-[11px] text-amber-700 mt-0.5">Estimated Total: {{ currency }}{{ estimated_total }}</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex justify-between"><span>Today:</span><strong>{{ currency }}{{ rev_today }}</strong></div>
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex justify-between"><span>Last 7 Days:</span><strong>{{ currency }}{{ rev_week }}</strong></div>
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex justify-between"><span>This Month:</span><strong>{{ currency }}{{ rev_month }}</strong></div>
+    <div class="bg-white p-3.5 rounded-xl border border-slate-200 flex justify-between"><span>This Year:</span><strong>{{ currency }}{{ rev_year }}</strong></div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Record Expense -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-slate-900">Record Operational Expense</h2>
+      <form action="{{ url_for('finance_dashboard') }}" method="POST" class="space-y-3">
+        <input type="hidden" name="action" value="add_expense">
+        <div class="grid grid-cols-2 gap-3">
+          <select name="category" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+            <option>Employee Salaries</option>
+            <option>Electricity</option>
+            <option>Lift Maintenance</option>
+            <option>CCTV Maintenance</option>
+            <option>Sensor Maintenance</option>
+            <option>Cleaning Expenses</option>
+            <option>Security Expenses</option>
+            <option>Gate &amp; Equipment</option>
+            <option>General Operational</option>
+          </select>
+          <input type="number" step="0.01" name="amount" required placeholder="Amount ({{ currency }})" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+        </div>
+        <input type="text" name="description" required placeholder="Expense description..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+        <button type="submit" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs">Record Expense</button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100">
+        <h3 class="text-xs font-bold uppercase text-slate-500 mb-2">Recent Expenses</h3>
+        <div class="space-y-1.5 max-h-48 overflow-y-auto text-xs">
+          {% for ex in recent_expenses %}
+          <div class="p-2 bg-slate-50 rounded-lg flex justify-between">
+            <div><strong class="text-slate-800">{{ ex.category }}</strong>: {{ ex.description }}</div>
+            <span class="font-bold text-rose-700">{{ currency }}{{ ex.amount }}</span>
+          </div>
+          {% else %}
+          <p class="text-slate-400">No expenses recorded yet.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- Floor & Vehicle Breakdown + Pending Collections -->
+    <div class="space-y-4">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Revenue by Floor</h2>
+        <div class="space-y-2 text-xs">
+          {% for fr in floor_rev %}
+          <div class="p-2.5 rounded-xl bg-slate-50 flex justify-between">
+            <span class="font-semibold">{{ fr.floor_name }} ({{ fr.sessions }} sessions)</span>
+            <strong class="text-emerald-700">{{ currency }}{{ fr.rev|round(2) }}</strong>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="text-base font-bold text-slate-900 mb-3">Pending Payments Collection</h2>
+        <div class="space-y-2 text-xs">
+          {% for ps in pending_sessions %}
+          <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-between gap-2">
+            <div>
+              <strong class="font-mono">{{ ps.vehicle_plate }}</strong> ({{ ps.slot_code }})
+              <div class="text-[11px] text-amber-800">Due: {{ currency }}{{ (ps.estimated_charge - ps.paid_amount)|round(2) }}</div>
+            </div>
+            <form action="{{ url_for('finance_dashboard') }}" method="POST">
+              <input type="hidden" name="action" value="collect_pending">
+              <input type="hidden" name="session_id" value="{{ ps.id }}">
+              <button type="submit" class="px-3 py-1 bg-emerald-600 text-white font-bold rounded-lg text-[11px]">Collect</button>
+            </form>
+          </div>
+          {% else %}
+          <p class="text-slate-400 text-xs">No pending payments.</p>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

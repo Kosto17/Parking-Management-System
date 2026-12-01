@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Restricted / Blacklisted Vehicles - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Restricted / Blacklisted Vehicles</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Matched plates are automatically blocked from gate allocation and trigger immediate security alerts.</p>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Add Restricted Vehicle</h2>
+      <form action="{{ url_for('advanced.blacklist') }}" method="POST" class="space-y-3 text-xs">
+        <input type="hidden" name="action" value="add_vehicle">
+        <input type="text" name="vehicle_plate" required placeholder="Plate Number (e.g. DL99ZZ0001)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-mono uppercase font-bold">
+        <input type="text" name="reason" required placeholder="Reason for restriction..." class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <button type="submit" class="w-full py-2.5 bg-rose-600 text-white font-bold rounded-xl">Add to Restricted List</button>
+      </form>
+    </div>
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+      <div class="p-4 font-bold text-sm text-slate-900">Active Restricted Plates</div>
+      {% for item in items %}
+      <div class="p-4 text-xs flex justify-between items-center">
+        <div>
+          <span class="font-mono font-bold text-sm text-rose-800">{{ item.vehicle_plate }}</span>
+          <p class="text-slate-600 mt-0.5">{{ item.reason }}</p>
+        </div>
+        <form action="{{ url_for('advanced.blacklist') }}" method="POST">
+          <input type="hidden" name="action" value="remove_vehicle"><input type="hidden" name="restricted_id" value="{{ item.id }}">
+          <button class="px-3 py-1 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold">Remove</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="p-8 text-center text-xs text-slate-400">No restricted vehicles listed.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

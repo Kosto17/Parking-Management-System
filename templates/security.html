@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Security Management - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900">Security Operations Center (5 Guards)</h1>
+      <p class="text-xs sm:text-sm text-slate-500">Ground Floor (General, Entry Gate, Exit Gate), First Floor (1 Guard), Second Floor (1 Guard).</p>
+    </div>
+    <div class="flex gap-2">
+      <a href="{{ url_for('advanced.incidents') }}" class="px-3.5 py-2 bg-rose-600 text-white rounded-xl text-xs font-bold">Report Incident / Emergency</a>
+      <a href="{{ url_for('advanced.blacklist') }}" class="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold">Restricted Vehicles</a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Active Arrival &amp; Not-Reached Alerts</h2>
+      {% for a in alerts %}
+      <div class="p-3 rounded-xl border {{ 'bg-amber-50 border-amber-300' if a.allocation_status == 'not_reached' else 'bg-sky-50 border-sky-200' }} text-xs flex justify-between items-center">
+        <div>
+          <strong class="font-mono">{{ a.vehicle_plate }}</strong> &rarr; {{ a.floor_name }} Sec {{ a.section }} <strong>{{ a.slot_code }}</strong>
+          <div class="text-[10px] uppercase font-bold mt-0.5">{{ a.allocation_status }}</div>
+        </div>
+        <form action="{{ url_for('session_confirm_arrival', session_id=a.id) }}" method="POST">
+          <button class="px-2.5 py-1 bg-emerald-600 text-white rounded-lg font-bold">Verify Arrived</button>
+        </form>
+      </div>
+      {% else %}
+      <p class="text-xs text-slate-400">No pending security arrival alerts.</p>
+      {% endfor %}
+    </div>
+
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Security Guard Roster</h2>
+      {% for g in guards %}
+      <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 text-xs flex justify-between">
+        <div><strong>{{ g.name }}</strong> ({{ g.emp_code }}) &bull; {{ g.assigned_location }}</div>
+        <span class="font-semibold text-blue-700">{{ g.shift }} Shift</span>
+      </div>
+      {% else %}
+      <p class="text-xs text-slate-400">Add guards in the Employees module with Department = Security.</p>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

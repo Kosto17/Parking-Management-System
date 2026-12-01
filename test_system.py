@@ -1,185 +1,164 @@
 import unittest
 import os
-import sqlite3
+import threading
+from datetime import datetime, timedelta
 from app import app
 from database import get_db, init_db
-from werkzeug.security import check_password_hash
+from services.allocator import (
+    allocate_slot_atomic, confirm_slot_arrival,
+    check_not_reached_vehicles, complete_vehicle_exit
+)
+from services.backup import create_db_backup, restore_db_backup
+from services.ml_predictor import predict_hourly_occupancy
 
-class TestParkingSystem(unittest.TestCase):
+
+class TestParkingManagementSystem2(unittest.TestCase):
     def setUp(self):
         app.config['TESTING'] = True
-        app.config['WTF_CSRF_ENABLED'] = False
         self.client = app.test_client()
         with app.app_context():
             init_db()
 
-    def test_01_slots_initialization(self):
-        """Verify exactly 50 predefined parking slots exist."""
+    def test_01_ninety_slots_three_floors_nine_sections(self):
+        """1,2,3: Verify 90 unique slots across 3 floors x 3 sections x 10 slots."""
         db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT COUNT(*) as count FROM parking_slots;")
-        count = cursor.fetchone()['count']
-        self.assertEqual(count, 50, f"Expected 50 slots, got {count}")
+        slots = db.execute("SELECT * FROM parking_slots ORDER BY slot_number").fetchall()
+        self.assertEqual(len(slots), 90)
+        codes = {s['slot_code'] for s in slots}
+        self.assertEqual(len(codes), 90)
 
-        # Check total slots calculation
-        cursor.execute("SELECT status, COUNT(*) as c FROM parking_slots GROUP BY status;")
-        counts = {r['status']: r['c'] for r in cursor.fetchall()}
-        total = sum(counts.values())
-        self.assertEqual(total, 50, f"Sum of slot statuses ({total}) must equal 50")
+        floors = db.execute("SELECT floor_name, COUNT(*) as c FROM parking_slots GROUP BY floor_number").fetchall()
+        self.assertEqual(len(floors), 3)
+        for f in floors:
+            self.assertEqual(f['c'], 30)
+
+        sections = db.execute("SELECT section, COUNT(*) as c FROM parking_slots GROUP BY section").fetchall()
+        self.assertEqual(len(sections), 9)
+        for sec in sections:
+            self.assertEqual(sec['c'], 10)
         db.close()
-        print("[PASS] Exactly 50 slots verified automatically in database.")
 
-    def test_02_authentication_and_roles(self):
-        """Verify admin, staff, and user login and session states."""
-        # Admin login
-        res = self.client.post('/login', data={'username': 'admin', 'password': 'Admin@12345'}, follow_redirects=True)
+    def test_02_floor_and_section_filtering(self):
+        """4: Verify floor-wise and section-wise filtering."""
+        self.client.post('/login', data={'username': 'admin', 'password': 'Admin@12345'})
+        res = self.client.get('/slots?floor=1&section=E')
         self.assertEqual(res.status_code, 200)
-        self.assertIn(b'Dashboard', res.data)
+        self.assertIn(b'E1', res.data)
+        self.assertIn(b'E10', res.data)
+        self.assertNotIn(b'A1', res.data)
 
-        # Logout
-        self.client.get('/logout')
+    def test_03_gate_allocation_locking_and_double_booking_prevention(self):
+        """5,6,7,8,9,12,13: Gate allocation, immediate locking, double-booking prevention, arrival, exit & billing."""
+        plate1 = f"DL01{os.urandom(2).hex().upper()}"
+        ok1, r1 = allocate_slot_atomic(plate1, 'Sedan', entry_by_user_id=1, immediate_occupy=False)
+        self.assertTrue(ok1, r1)
+        self.assertEqual(r1['slot_status'], 'assigned')
 
-        # Invalid login
-        res_fail = self.client.post('/login', data={'username': 'admin', 'password': 'WrongPassword'}, follow_redirects=True)
-        self.assertIn(b'Invalid username or password', res_fail.data)
-        print("[PASS] Authentication & role session management verified.")
+        # Attempt to book the exact same locked slot via online booking / another gate request
+        plate2 = f"MH12{os.urandom(2).hex().upper()}"
+        ok2, r2 = allocate_slot_atomic(plate2, 'Sedan', entry_by_user_id=1, specific_slot_id=r1['slot_id'])
+        self.assertFalse(ok2)
+        self.assertIn('cannot be assigned', r2['error'])
 
-    def test_03_registration_role_enforcement(self):
-        """Verify public registration always forces 'user' role."""
-        new_username = f"test_parker_{os.urandom(3).hex()}"
-        res = self.client.post('/register', data={
-            'username': new_username,
-            'full_name': 'Test Parker',
-            'phone': '555-0199',
-            'password': 'SecurePassword123',
-            'confirm_password': 'SecurePassword123',
-            'role': 'admin' # Attempt privilege escalation
-        }, follow_redirects=True)
-        self.assertIn(b'Account created successfully', res.data)
-
+        # Confirm sensor arrival -> occupied
+        ok_arr, _ = confirm_slot_arrival(r1['session_id'], is_simulated=True)
+        self.assertTrue(ok_arr)
         db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT role FROM users WHERE username = ?", (new_username,))
-        user_row = cursor.fetchone()
-        self.assertEqual(user_row['role'], 'user', "Security alert: Public registration must never grant admin!")
-        db.close()
-        print("[PASS] Public registration strictly enforces 'user' role.")
-
-    def test_04_vehicle_entry_exit_workflow(self):
-        """Test complete vehicle entry, slot occupancy, duplicate prevention, and exit checkout."""
-        # 1. Login as Staff
-        self.client.post('/login', data={'username': 'staff', 'password': 'Staff@12345'})
-
-        # Find an available slot
-        db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT id, slot_code FROM parking_slots WHERE status = 'available' LIMIT 1;")
-        slot = cursor.fetchone()
-        slot_id = slot['id']
-        slot_code = slot['slot_code']
+        slot_row = db.execute("SELECT status, sensor_occupied FROM parking_slots WHERE id = ?", (r1['slot_id'],)).fetchone()
+        self.assertEqual(slot_row['status'], 'occupied')
+        self.assertEqual(slot_row['sensor_occupied'], 1)
         db.close()
 
-        plate = f"TEST-{os.urandom(2).hex().upper()}"
-
-        # 2. Park vehicle
-        res = self.client.post('/park', data={
-            'vehicle_plate': plate,
-            'vehicle_type': 'Car',
-            'slot_id': slot_id,
-            'notes': 'Automated test parking'
-        }, follow_redirects=True)
-        self.assertIn(b'parked successfully', res.data)
-
-        # Verify slot is occupied
+        # Exit & release
+        ok_ex, ex_res = complete_vehicle_exit(r1['session_id'], exit_by_user_id=1, payment_method='UPI', payment_received=True)
+        self.assertTrue(ok_ex)
+        self.assertEqual(ex_res['payment_status'], 'paid')
         db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT status, current_session_id FROM parking_slots WHERE id = ?", (slot_id,))
-        s_row = cursor.fetchone()
-        self.assertEqual(s_row['status'], 'occupied')
-        session_id = s_row['current_session_id']
-        self.assertIsNotNone(session_id)
-
-        # 3. Prevent duplicate active parking for same plate
-        res_dup = self.client.post('/park', data={
-            'vehicle_plate': plate,
-            'vehicle_type': 'SUV',
-            'slot_id': slot_id + 1,
-        }, follow_redirects=True)
-        self.assertIn(b'already actively parked', res_dup.data)
-
-        # 4. Prevent double booking of occupied slot
-        other_plate = f"OTHER-{os.urandom(2).hex().upper()}"
-        res_double_book = self.client.post('/park', data={
-            'vehicle_plate': other_plate,
-            'vehicle_type': 'Car',
-            'slot_id': slot_id,
-        }, follow_redirects=True)
-        self.assertIn(b'cannot be booked', res_double_book.data)
-
-        # 5. Check out / exit vehicle
-        res_exit = self.client.post(f'/exit/{session_id}', follow_redirects=True)
-        self.assertIn(b'exited successfully', res_exit.data)
-
-        # Verify slot is restored to available
-        cursor.execute("SELECT status, current_session_id FROM parking_slots WHERE id = ?", (slot_id,))
-        restored_slot = cursor.fetchone()
-        self.assertEqual(restored_slot['status'], 'available')
-        self.assertIsNone(restored_slot['current_session_id'])
-
-        # Verify session status is completed
-        cursor.execute("SELECT status, duration_minutes FROM parking_sessions WHERE id = ?", (session_id,))
-        session_row = cursor.fetchone()
-        self.assertEqual(session_row['status'], 'completed')
-        self.assertIsNotNone(session_row['duration_minutes'])
-        db.close()
-        print("[PASS] Vehicle Entry, Exit, and Slot State transitions verified.")
-
-    def test_05_slot_maintenance_controls(self):
-        """Verify staff/admin slot offline maintenance controls and constraints."""
-        self.client.post('/login', data={'username': 'staff', 'password': 'Staff@12345'})
-        
-        db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT id, slot_code FROM parking_slots WHERE status = 'available' LIMIT 1;")
-        slot = cursor.fetchone()
-        slot_id = slot['id']
+        slot_after = db.execute("SELECT status, sensor_occupied FROM parking_slots WHERE id = ?", (r1['slot_id'],)).fetchone()
+        self.assertEqual(slot_after['status'], 'available')
+        self.assertEqual(slot_after['sensor_occupied'], 0)
         db.close()
 
-        # Mark slot unavailable with reason
-        self.client.post(f'/slots/{slot_id}/toggle-status', data={
-            'action': 'make_unavailable',
-            'reason': 'EV Charging Bay Maintenance'
-        }, follow_redirects=True)
+    def test_04_simultaneous_allocation_concurrency(self):
+        """Verify simultaneous threads never receive the same slot."""
+        results = []
+        lock = threading.Lock()
+
+        def worker(idx):
+            plate = f"SIM{idx}{os.urandom(2).hex().upper()}"
+            ok, res = allocate_slot_atomic(plate, 'Sedan', entry_by_user_id=1, immediate_occupy=False)
+            with lock:
+                results.append((ok, res))
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(5)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+        assigned_slots = [r['slot_id'] for ok, r in results if ok]
+        self.assertEqual(len(assigned_slots), 5)
+        self.assertEqual(len(set(assigned_slots)), 5, "Concurrent allocation must never assign duplicate slots!")
+
+        # Cleanup
+        for ok, r in results:
+            if ok:
+                complete_vehicle_exit(r['session_id'], 1)
+
+    def test_05_not_reached_vehicle_alert_and_security_action(self):
+        """10,11: Overdue assigned vehicle triggers not_reached alert & security notification."""
+        plate = f"NR{os.urandom(2).hex().upper()}"
+        ok, res = allocate_slot_atomic(plate, 'Hatchback', entry_by_user_id=1, immediate_occupy=False)
+        self.assertTrue(ok)
+
+        # Force arrival_deadline into the past
+        past_str = (datetime.now() - timedelta(minutes=10)).strftime('%Y-%m-%d %H:%M:%S')
+        db = get_db()
+        db.execute("UPDATE parking_sessions SET arrival_deadline = ? WHERE id = ?", (past_str, res['session_id']))
+        db.commit()
+        db.close()
+
+        flagged = check_not_reached_vehicles()
+        self.assertGreaterEqual(flagged, 1)
 
         db = get_db()
-        cursor = db.cursor()
-        cursor.execute("SELECT status, unavailable_reason FROM parking_slots WHERE id = ?", (slot_id,))
-        maint_slot = cursor.fetchone()
-        self.assertEqual(maint_slot['status'], 'unavailable')
-        self.assertEqual(maint_slot['unavailable_reason'], 'EV Charging Bay Maintenance')
-
-        # Restore slot to available
-        self.client.post(f'/slots/{slot_id}/toggle-status', data={
-            'action': 'make_available'
-        }, follow_redirects=True)
-
-        cursor.execute("SELECT status, unavailable_reason FROM parking_slots WHERE id = ?", (slot_id,))
-        restored = cursor.fetchone()
-        self.assertEqual(restored['status'], 'available')
-        self.assertIsNone(restored['unavailable_reason'])
+        sess = db.execute("SELECT allocation_status FROM parking_sessions WHERE id = ?", (res['session_id'],)).fetchone()
+        self.assertEqual(sess['allocation_status'], 'not_reached')
         db.close()
-        print("[PASS] Slot maintenance reason tracking and status restoration verified.")
 
-    def test_06_rbac_protection(self):
-        """Verify regular user cannot access admin-only user management or audit logs."""
+        # Cleanup
+        complete_vehicle_exit(res['session_id'], 1)
+
+    def test_06_rbac_salary_and_admin_isolation(self):
+        """14,15: Customer and non-authorized staff cannot access restricted modules or salaries."""
         self.client.post('/login', data={'username': 'john_doe', 'password': 'User@12345'})
+        self.assertIn(b'Access denied', self.client.get('/users', follow_redirects=True).data)
+        self.assertIn(b'Access denied', self.client.get('/employees', follow_redirects=True).data)
+        self.assertIn(b'Access denied', self.client.get('/finance', follow_redirects=True).data)
+        self.assertIn(b'Access denied', self.client.get('/audit-logs', follow_redirects=True).data)
 
-        res_users = self.client.get('/users', follow_redirects=True)
-        self.assertIn(b'Access denied', res_users.data)
+    def test_07_blacklist_blocks_auto_allocation(self):
+        """Verify restricted vehicle plate blocks gate auto-allocation."""
+        plate = f"BLK{os.urandom(2).hex().upper()}"
+        db = get_db()
+        db.execute("INSERT OR IGNORE INTO restricted_vehicles (vehicle_plate, reason, is_active) VALUES (?, 'Unpaid Fines', 1)", (plate,))
+        db.commit()
+        db.close()
 
-        res_audit = self.client.get('/audit-logs', follow_redirects=True)
-        self.assertIn(b'Access denied', res_audit.data)
-        print("[PASS] Strict Role-Based Access Control verified.")
+        ok, res = allocate_slot_atomic(plate, 'Sedan', entry_by_user_id=1)
+        self.assertFalse(ok)
+        self.assertTrue(res.get('blacklisted'))
+
+    def test_08_ml_prediction_and_db_backup_restore(self):
+        """18: Verify ML occupancy predictor and SQLite backup/restore."""
+        pred = predict_hourly_occupancy()
+        self.assertEqual(len(pred['hourly']), 24)
+
+        fname, path = create_db_backup('test_suite')
+        self.assertTrue(os.path.exists(path))
+        ok, _ = restore_db_backup(fname)
+        self.assertTrue(ok)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Gate Scanner &amp; ANPR - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <span class="px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold uppercase">{{ hardware_mode|upper }} MODE</span>
+      <h1 class="text-2xl font-extrabold text-slate-900 mt-1">Lightweight Gate Scanner &amp; ANPR</h1>
+      <p class="text-xs text-slate-500">Communicates with main PMS 2 via authenticated REST API (<code>/api/gate/scan</code> &amp; <code>/api/gate/exit</code>).</p>
+    </div>
+    <div class="text-xs bg-slate-100 px-3 py-2 rounded-xl border border-slate-200 font-mono">
+      API Status: <strong class="text-emerald-700">CONNECTED</strong>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <h2 class="text-base font-bold text-slate-900">Camera Scan &amp; OCR Recognition</h2>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Detected / Corrected Plate Number *</label>
+          <input type="text" id="scan-plate" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-lg uppercase" placeholder="e.g. DL04CD5678">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vehicle Type</label>
+            <select id="scan-vtype" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="Sedan">Sedan</option>
+              <option value="Hatchback">Hatchback</option>
+              <option value="Two-Wheeler">Two-Wheeler</option>
+              <option value="SUV">SUV</option>
+              <option value="EV">EV</option>
+              <option value="Van/Truck">Van / Truck</option>
+            </select>
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="simOcr()" class="w-full py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-bold rounded-xl text-xs">
+              Simulate Camera OCR
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <button type="button" onclick="sendGateApi('/api/gate/scan')" class="py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs">
+            Send ENTRY Event
+          </button>
+          <button type="button" onclick="sendGateApi('/api/gate/exit')" class="py-3 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs">
+            Send EXIT Event
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-xl space-y-3">
+      <h2 class="text-xs font-bold uppercase tracking-widest text-blue-400">API Response &amp; Gate Display</h2>
+      <pre id="scan-output" class="bg-slate-800 p-4 rounded-xl text-xs font-mono text-emerald-300 overflow-x-auto min-h-[160px]">Waiting for gate scan event...</pre>
+    </div>
+  </div>
+
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-4 border-b border-slate-100 font-bold text-sm text-slate-900">Recent Hardware / Simulation Events</div>
+    <div class="divide-y divide-slate-100 text-xs">
+      {% for ev in events %}
+      <div class="p-3 flex justify-between items-center">
+        <div>
+          <span class="font-bold text-slate-800">{{ ev.event_name }}</span>
+          <span class="text-slate-500 ml-2">{{ ev.payload }}</span>
+        </div>
+        <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 text-[10px] font-bold">{{ 'SIMULATED' if ev.is_simulated else 'HARDWARE' }}</span>
+      </div>
+      {% else %}
+      <div class="p-6 text-center text-slate-400">No hardware events recorded yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<script>
+function simOcr() {
+  const n = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('scan-plate').value = 'DL08XY' + n;
+}
+async function sendGateApi(url) {
+  const plate = document.getElementById('scan-plate').value.trim();
+  const vtype = document.getElementById('scan-vtype').value;
+  const out = document.getElementById('scan-output');
+  out.textContent = 'Sending request to ' + url + '...';
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': '{{ gate_api_key }}' },
+      body: JSON.stringify({ vehicle_plate: plate, vehicle_type: vtype })
+    });
+    const data = await res.json();
+    out.textContent = JSON.stringify(data, null, 2);
+  } catch (e) {
+    out.textContent = 'Error: ' + e;
+  }
+}
+</script>
+{% endblock %}

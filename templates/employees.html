@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Employee &amp; Staff Management - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <h1 class="text-2xl font-extrabold text-slate-900">Employee &amp; Shift Management</h1>
+      <p class="text-xs sm:text-sm text-slate-500">Staff profiles, attendance, shifts, leave requests{% if can_view_salary %}, and restricted salary payroll{% endif %}.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Add Employee -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Add Employee</h2>
+      <form action="{{ url_for('staff_infra.employees') }}" method="POST" class="space-y-2.5 text-xs">
+        <input type="hidden" name="action" value="create_employee">
+        <input type="text" name="emp_code" required placeholder="Employee ID (e.g. EMP-01)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl uppercase font-mono">
+        <input type="text" name="name" required placeholder="Full Name" class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <input type="text" name="designation" required placeholder="Designation (e.g. Security Guard, Cleaner)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <div class="grid grid-cols-2 gap-2">
+          <select name="department" class="px-3 py-2 bg-slate-50 border rounded-xl">
+            <option>Operations</option><option>Security</option><option>Cleaning</option><option>Maintenance</option><option>Management</option>
+          </select>
+          <select name="shift" class="px-3 py-2 bg-slate-50 border rounded-xl">
+            <option>Morning</option><option>Evening</option><option>Night</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" name="assigned_location" placeholder="Floor / Gate" value="Ground Floor" class="px-3 py-2 bg-slate-50 border rounded-xl">
+          <input type="text" name="phone" placeholder="Phone" class="px-3 py-2 bg-slate-50 border rounded-xl">
+        </div>
+        {% if can_view_salary %}
+        <input type="number" step="100" name="monthly_salary" placeholder="Monthly Salary ({{ currency }})" class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        {% endif %}
+        <button type="submit" class="w-full py-2.5 bg-blue-600 text-white font-bold rounded-xl">Save Employee</button>
+      </form>
+    </div>
+
+    <!-- Mark Attendance & Leave -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <h2 class="text-sm font-bold text-slate-900">Daily Attendance &amp; Overtime</h2>
+      <form action="{{ url_for('staff_infra.employees') }}" method="POST" class="space-y-2.5 text-xs">
+        <input type="hidden" name="action" value="mark_attendance">
+        <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.emp_code }} - {{ e.name }} ({{ e.department }})</option>{% endfor %}
+        </select>
+        <div class="grid grid-cols-3 gap-2">
+          <select name="status" class="px-2 py-2 bg-slate-50 border rounded-xl">
+            <option value="present">Present</option><option value="late">Late</option><option value="absent">Absent</option><option value="on_leave">On Leave</option>
+          </select>
+          <input type="number" step="0.5" name="working_hours" value="8" placeholder="Hours" class="px-2 py-2 bg-slate-50 border rounded-xl">
+          <input type="number" step="0.5" name="overtime_hours" value="0" placeholder="OT Hrs" class="px-2 py-2 bg-slate-50 border rounded-xl">
+        </div>
+        <button type="submit" class="w-full py-2 bg-emerald-600 text-white font-bold rounded-xl">Record Attendance</button>
+      </form>
+
+      <div class="pt-3 border-t border-slate-100 space-y-2 text-xs">
+        <h3 class="font-bold text-slate-700">Today's Attendance</h3>
+        {% for a in attendance %}
+        <div class="flex justify-between bg-slate-50 p-2 rounded-lg">
+          <span><strong>{{ a.name }}</strong> ({{ a.working_hours }}h)</span>
+          <span class="uppercase font-bold text-[10px]">{{ a.status }}</span>
+        </div>
+        {% else %}<p class="text-slate-400">No attendance marked today.</p>{% endfor %}
+      </div>
+    </div>
+
+    <!-- Leave Requests -->
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-xs">
+      <h2 class="text-sm font-bold text-slate-900">Leave Requests</h2>
+      <form action="{{ url_for('staff_infra.employees') }}" method="POST" class="space-y-2">
+        <input type="hidden" name="action" value="request_leave">
+        <select name="employee_id" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+          {% for e in employees %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="date" name="start_date" required class="px-2 py-2 bg-slate-50 border rounded-xl">
+          <input type="date" name="end_date" required class="px-2 py-2 bg-slate-50 border rounded-xl">
+        </div>
+        <input type="text" name="reason" required placeholder="Leave reason..." class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <button type="submit" class="w-full py-2 bg-slate-900 text-white font-bold rounded-xl">Submit Leave Request</button>
+      </form>
+      <div class="space-y-1.5 pt-2 border-t border-slate-100 max-h-40 overflow-y-auto">
+        {% for l in leaves %}
+        <div class="p-2 bg-slate-50 rounded-lg flex justify-between items-center">
+          <div><strong>{{ l.name }}</strong> ({{ l.start_date }}) <span class="text-[10px] uppercase font-bold">{{ l.status }}</span></div>
+          {% if l.status == 'pending' %}
+          <div class="flex gap-1">
+            <form action="{{ url_for('staff_infra.employees') }}" method="POST"><input type="hidden" name="action" value="review_leave"><input type="hidden" name="leave_id" value="{{ l.id }}"><input type="hidden" name="decision" value="approved"><button class="px-2 py-0.5 bg-emerald-600 text-white rounded text-[10px]">Approve</button></form>
+            <form action="{{ url_for('staff_infra.employees') }}" method="POST"><input type="hidden" name="action" value="review_leave"><input type="hidden" name="leave_id" value="{{ l.id }}"><input type="hidden" name="decision" value="rejected"><button class="px-2 py-0.5 bg-rose-600 text-white rounded text-[10px]">Reject</button></form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Employee Directory -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+    <table class="w-full text-left text-xs text-slate-600">
+      <thead class="bg-slate-50 text-[10px] font-bold uppercase text-slate-500 border-b border-slate-100">
+        <tr>
+          <th class="py-3 px-4">ID</th><th class="py-3 px-4">Name</th><th class="py-3 px-4">Designation</th><th class="py-3 px-4">Dept / Shift</th><th class="py-3 px-4">Location</th>
+          {% if can_view_salary %}<th class="py-3 px-4">Salary</th><th class="py-3 px-4 text-right">Payroll Action</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for e in employees %}
+        <tr>
+          <td class="py-3 px-4 font-mono font-bold text-slate-900">{{ e.emp_code }}</td>
+          <td class="py-3 px-4 font-bold">{{ e.name }}</td>
+          <td class="py-3 px-4">{{ e.designation }}</td>
+          <td class="py-3 px-4">{{ e.department }} &bull; {{ e.shift }}</td>
+          <td class="py-3 px-4">{{ e.assigned_location }}</td>
+          {% if can_view_salary %}
+          <td class="py-3 px-4 font-bold text-emerald-700">{{ currency }}{{ e.monthly_salary }}</td>
+          <td class="py-3 px-4 text-right">
+            <form action="{{ url_for('staff_infra.employees') }}" method="POST" class="inline-flex gap-1">
+              <input type="hidden" name="action" value="pay_salary">
+              <input type="hidden" name="employee_id" value="{{ e.id }}">
+              <button type="submit" class="px-2.5 py-1 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg font-semibold">Pay Month</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="py-8 text-center text-slate-400">No employees added yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

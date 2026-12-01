@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Centralized Maintenance - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900">Centralized Infrastructure Maintenance</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Track faults &amp; repairs for Lifts, CCTV Cameras, Parking Sensors, Gates, Lighting, and Electrical.</p>
+  </div>
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-sm font-bold text-slate-900">Report Equipment Fault</h2>
+      <form action="{{ url_for('advanced.maintenance') }}" method="POST" class="space-y-3 text-xs">
+        <input type="hidden" name="action" value="create_ticket">
+        <select name="equipment_type" class="w-full px-3 py-2 bg-slate-50 border rounded-xl font-semibold">
+          <option>Lift</option><option>CCTV Camera</option><option>Parking Sensor</option><option>Entry/Exit Gate</option><option>Lighting</option><option>Electrical</option>
+        </select>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" name="equipment_id" required placeholder="ID (e.g. LIFT-1, CAM-F1)" class="px-3 py-2 bg-slate-50 border rounded-xl font-mono uppercase">
+          <select name="priority" class="px-3 py-2 bg-slate-50 border rounded-xl font-semibold">
+            <option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="critical">Critical</option>
+          </select>
+        </div>
+        <input type="text" name="location" required placeholder="Location (e.g. First Floor Sec E)" class="w-full px-3 py-2 bg-slate-50 border rounded-xl">
+        <textarea name="issue_description" required rows="2" placeholder="Describe issue..." class="w-full px-3 py-2 bg-slate-50 border rounded-xl"></textarea>
+        <button type="submit" class="w-full py-2.5 bg-orange-600 text-white font-bold rounded-xl">Create Ticket</button>
+      </form>
+    </div>
+
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm divide-y divide-slate-100">
+      <div class="p-4 font-bold text-sm text-slate-900">Maintenance Tickets</div>
+      {% for t in tickets %}
+      <div class="p-4 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <span class="px-2 py-0.5 rounded font-bold uppercase text-[10px] bg-orange-100 text-orange-800">{{ t.priority }}</span>
+          <strong class="ml-1 text-slate-900">{{ t.equipment_type }} ({{ t.equipment_id }})</strong> &bull; {{ t.location }}
+          <p class="text-slate-600 mt-1">{{ t.issue_description }}</p>
+          <span class="text-[10px] text-slate-400">Status: <strong>{{ t.status|upper }}</strong> {% if t.repair_cost %}&bull; Cost: {{ currency }}{{ t.repair_cost }}{% endif %}</span>
+        </div>
+        {% if t.status != 'resolved' %}
+        <form action="{{ url_for('advanced.maintenance') }}" method="POST" class="flex gap-1">
+          <input type="hidden" name="action" value="resolve_ticket"><input type="hidden" name="ticket_id" value="{{ t.id }}">
+          <input type="text" name="repair_details" placeholder="Repair note" class="w-28 px-2 py-1 bg-slate-50 border rounded-lg">
+          <input type="number" step="10" name="repair_cost" placeholder="Cost" class="w-20 px-2 py-1 bg-slate-50 border rounded-lg">
+          <button class="px-2.5 py-1 bg-emerald-600 text-white font-bold rounded-lg">Resolve</button>
+        </form>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="p-8 text-center text-xs text-slate-400">No maintenance tickets open.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

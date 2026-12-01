@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Book Parking Slot - PMS 2{% endblock %}
+{% block content %}
+<div class="space-y-6">
+  <div>
+    <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Customer Online Slot Booking</h1>
+    <p class="text-xs sm:text-sm text-slate-500">Optional pre-booking sharing the central atomic allocator. Walk-in customers do not require an app.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <h2 class="text-base font-bold text-slate-900 mb-4">Reserve a Parking Bay</h2>
+      <form action="{{ url_for('customer_book') }}" method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vehicle Plate Number *</label>
+          <input type="text" name="vehicle_plate" required class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold uppercase" placeholder="e.g. MH12AB9090">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vehicle Type</label>
+            <select name="vehicle_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              {% for r in rates %}
+              <option value="{{ r.vehicle_type }}">{{ r.vehicle_type }} ({{ currency }}{{ r.hourly_rate }}/hr)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Duration</label>
+            <select name="duration_minutes" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="60">1 Hour</option>
+              <option value="120" selected>2 Hours</option>
+              <option value="240">4 Hours</option>
+              <option value="480">8 Hours</option>
+              <option value="1440">24 Hours</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Preferred Floor</label>
+            <select name="floor_number" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option value="">Any Floor</option>
+              {% for fnum, fname, secs in floor_config %}
+              <option value="{{ fnum }}">{{ fname }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Specific Slot (Optional)</label>
+            <select name="slot_id" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+              <option value="">Auto-Select Best</option>
+              {% for s in available_slots %}
+              <option value="{{ s.id }}">{{ s.floor_name }} - {{ s.slot_code }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800">
+          <strong>Payment Simulation:</strong> Online payment is currently simulated in demo mode.
+        </div>
+        <button type="submit" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-sm shadow-lg shadow-blue-500/25">
+          Confirm Booking &amp; Generate QR Ticket
+        </button>
+      </form>
+    </div>
+
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+      <h2 class="text-base font-bold text-slate-900">Your Booking History &amp; QR Tickets</h2>
+      {% if my_bookings %}
+      <div class="space-y-3">
+        {% for b in my_bookings %}
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/70 space-y-2 text-xs">
+          <div class="flex justify-between items-start">
+            <div>
+              <span class="font-mono font-black text-sm text-slate-900">{{ b.booking_code }}</span>
+              <span class="ml-2 px-2 py-0.5 rounded bg-slate-900 text-white font-mono">{{ b.vehicle_plate }}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+              {% if b.status == 'confirmed' %}bg-emerald-100 text-emerald-800
+              {% elif b.status == 'cancelled' %}bg-rose-100 text-rose-800
+              {% else %}bg-blue-100 text-blue-800{% endif %}">{{ b.status }}</span>
+          </div>
+          <div class="text-slate-600">
+            Location: <strong>{{ b.floor_name }} &bull; Section {{ b.section }} &bull; Slot {{ b.slot_code }}</strong>
+          </div>
+          <div class="text-slate-500">
+            Duration: {{ b.duration_minutes }}m &bull; Paid (Simulated): <strong>{{ currency }}{{ b.paid_amount }}</strong>
+          </div>
+          <div class="p-2 bg-white rounded-xl border border-slate-200 font-mono text-[10px] text-slate-500 flex items-center justify-between">
+            <span>QR TOKEN: {{ b.qr_token }}</span>
+            <span class="px-2 py-0.5 bg-slate-100 rounded text-slate-700 font-bold">QR READY</span>
+          </div>
+          {% if b.status == 'confirmed' %}
+          <div class="flex gap-2 pt-1">
+            <form action="{{ url_for('extend_booking', booking_id=b.id) }}" method="POST" class="flex-1">
+              <input type="hidden" name="extra_minutes" value="60">
+              <button type="submit" class="w-full py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold rounded-lg">+1 Hr Extend</button>
+            </form>
+            <form action="{{ url_for('cancel_booking', booking_id=b.id) }}" method="POST" class="flex-1" onsubmit="return confirm('Cancel booking {{ b.booking_code }}?');">
+              <button type="submit" class="w-full py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-lg">Cancel</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="py-10 text-center text-xs text-slate-400">No bookings yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

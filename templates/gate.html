@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+
+{% block title %}Smart Entry Gate &amp; Arrival Monitor - PMS 2{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div>
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold uppercase mb-1">
+        <i data-lucide="cpu" class="w-3 h-3"></i>
+        <span>{{ hardware_mode|upper }} MODE &bull; Walk-In Gate Operations</span>
+      </div>
+      <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Smart Entry Gate &amp; Auto-Allocation</h1>
+      <p class="text-xs sm:text-sm text-slate-500">No customer app required. Recognizes plate, locks slot atomically, and displays bay directions.</p>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+    <!-- Entry Gate Form -->
+    <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">Gate Arrival &amp; ANPR Recognition</h2>
+        <button type="button" onclick="simulateANPR()"
+          class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+          <span>Simulate ANPR Capture</span>
+        </button>
+      </div>
+
+      <form action="{{ url_for('gate_operations') }}" method="POST" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vehicle Registration Plate *</label>
+          <input type="text" id="gate-plate" name="vehicle_plate" required
+            class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl font-mono font-bold text-lg uppercase tracking-widest focus:ring-2 focus:ring-blue-500 focus:outline-none"
+            placeholder="e.g. DL01AB1234">
+          <p class="text-[11px] text-slate-400 mt-1">Manual correction supported if ANPR/OCR misreads.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Vehicle Type</label>
+            <select name="vehicle_type" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="Sedan">Sedan</option>
+              <option value="Hatchback">Hatchback</option>
+              <option value="Two-Wheeler">Two-Wheeler</option>
+              <option value="SUV">SUV</option>
+              <option value="EV">Electric Vehicle (EV)</option>
+              <option value="Van/Truck">Van / Truck</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Floor Preference (Optional)</label>
+            <select name="preferred_floor" class="w-full px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold">
+              <option value="">Auto-Select Nearest Available</option>
+              <option value="0">Ground Floor (A–C)</option>
+              <option value="1">First Floor (D–F)</option>
+              <option value="2">Second Floor (G–I)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Customer Name (Optional / Walk-in)</label>
+          <input type="text" name="customer_name" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm" placeholder="Walk-in customer or registered name">
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg shadow-blue-500/25 text-sm flex items-center justify-center gap-2">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span>Allocate &amp; Lock Optimal Slot</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Gate Display Board (Customer Instructions) -->
+    <div class="bg-slate-900 text-white p-6 rounded-2xl shadow-xl flex flex-col justify-between">
+      <div>
+        <div class="flex items-center justify-between border-b border-slate-700 pb-3 mb-4">
+          <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">Entry Gate Digital Display</span>
+          <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">Central Atomic Engine</span>
+        </div>
+
+        {% if allocation_result %}
+        <div class="space-y-4">
+          <div class="text-xs text-slate-300 uppercase tracking-wider font-semibold">Your parking slot has been assigned:</div>
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="p-3 rounded-xl bg-slate-800 border border-slate-700">
+              <span class="text-[10px] text-slate-400 uppercase block">Floor</span>
+              <span class="text-sm font-bold text-white">{{ allocation_result.floor_name }}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-800 border border-slate-700">
+              <span class="text-[10px] text-slate-400 uppercase block">Section</span>
+              <span class="text-xl font-black text-blue-400">{{ allocation_result.section }}</span>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-900/60 border border-emerald-500/50">
+              <span class="text-[10px] text-emerald-300 uppercase block">Slot</span>
+              <span class="text-xl font-black text-emerald-400">{{ allocation_result.slot_code }}</span>
+            </div>
+          </div>
+
+          <div class="p-4 rounded-xl bg-blue-600/20 border border-blue-500/40 text-sm font-semibold text-blue-100">
+            <i data-lucide="navigation" class="w-4 h-4 inline mr-1.5 text-blue-400"></i>
+            {{ allocation_result.direction }}
+          </div>
+
+          <div class="flex justify-between text-xs text-slate-400 pt-2 border-t border-slate-800">
+            <span>Plate: <strong class="text-white font-mono">{{ allocation_result.vehicle_plate }}</strong></span>
+            <span>Arrival Deadline: <strong class="text-amber-300">{{ allocation_result.arrival_deadline }}</strong></span>
+          </div>
+        </div>
+        {% else %}
+        <div class="py-12 text-center space-y-2">
+          <i data-lucide="monitor" class="w-10 h-10 text-slate-600 mx-auto"></i>
+          <p class="text-sm font-semibold text-slate-300">Ready for Next Vehicle</p>
+          <p class="text-xs text-slate-500">Allocated floor, section, and slot directions will appear here immediately after locking.</p>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+        <span>Double-booking protection: ACTIVE</span>
+        <button onclick="window.print()" class="text-blue-400 hover:text-blue-300 font-semibold">Print Gate Ticket</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- En-Route & Not-Reached Arrival Monitor -->
+  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div class="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between">
+      <div>
+        <h2 class="text-base font-bold text-slate-900">Arrival Monitoring (Assigned &amp; Not-Reached Vehicles)</h2>
+        <p class="text-xs text-slate-500">Tracks vehicles en route from entry gate until parking sensor confirms occupancy.</p>
+      </div>
+      <span class="px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold">{{ en_route|length }} Pending Arrival</span>
+    </div>
+
+    {% if en_route %}
+    <div class="divide-y divide-slate-100">
+      {% for item in en_route %}
+      <div class="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-mono font-bold text-sm text-slate-900">{{ item.vehicle_plate }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+              {% if item.allocation_status == 'not_reached' %}bg-amber-100 text-amber-800{% else %}bg-sky-100 text-sky-800{% endif %}">
+              {{ item.allocation_status }}
+            </span>
+          </div>
+          <p class="text-xs text-slate-600 mt-1">
+            Assigned: <strong>{{ item.floor_name }} &bull; Section {{ item.section }} &bull; Slot {{ item.slot_code }}</strong>
+          </p>
+          <p class="text-[11px] text-slate-400">Assigned at: {{ item.assigned_at }} &bull; Deadline: {{ item.arrival_deadline }}</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <form action="{{ url_for('session_confirm_arrival', session_id=item.id) }}" method="POST">
+            <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg text-xs">
+              Confirm Sensor Arrival
+            </button>
+          </form>
+          <form action="{{ url_for('session_cancel_allocation', session_id=item.id) }}" method="POST" onsubmit="return confirm('Cancel allocation for {{ item.vehicle_plate }}?');">
+            <input type="hidden" name="reason" value="Security verified - vehicle did not reach slot">
+            <button type="submit" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-lg text-xs">
+              Cancel &amp; Release
+            </button>
+          </form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-10 text-center text-xs text-slate-400">All assigned vehicles have arrived at their bays.</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+function simulateANPR() {
+  const prefixes = ['DL01', 'MH12', 'KA05', 'TN09', 'UP16'];
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+  const l1 = letters[Math.floor(Math.random() * letters.length)];
+  const l2 = letters[Math.floor(Math.random() * letters.length)];
+  const num = Math.floor(1000 + Math.random() * 9000);
+  document.getElementById('gate-plate').value = `${p}${l1}${l2}${num}`;
+}
+</script>
+{% endblock %}

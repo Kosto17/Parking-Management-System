@@ -3,107 +3,113 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>{% block title %}ParkingPro - Mobile Parking System{% endblock %}</title>
-  
-  <!-- PWA Meta Tags -->
+  <title>{% block title %}Parking Management System 2{% endblock %}</title>
+
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#2563eb">
+  <meta name="theme-color" content="#1e40af">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ParkingPro">
+  <meta name="apple-mobile-web-app-title" content="PMS 2">
   <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
-  
-  <!-- Tailwind CSS & Lucide Icons -->
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  
-  <!-- Custom Styles -->
   <link rel="stylesheet" href="/static/css/custom.css">
-  
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#eff6ff',
-              100: '#dbeafe',
-              500: '#3b82f6',
-              600: '#2563eb',
-              700: '#1d4ed8',
-              900: '#1e3a8a',
-            }
-          }
-        }
-      }
-    }
-  </script>
 </head>
 <body class="min-h-full flex flex-col text-slate-800 bg-slate-50 antialiased" data-user-role="{{ current_user.role if current_user else 'guest' }}">
 
-  <!-- Desktop & Tablet Top Navbar -->
+  <!-- Top Navbar -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex items-center justify-between h-16">
-        
-        <!-- Logo / Brand -->
+
+        <!-- Brand -->
         <a href="{{ url_for('dashboard') if current_user else url_for('login') }}" class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
-            <i data-lucide="square-parking" class="w-6 h-6"></i>
+          <div class="w-10 h-10 rounded-xl bg-blue-700 flex items-center justify-center text-white shadow-md shadow-blue-600/20">
+            <i data-lucide="building-2" class="w-5 h-5"></i>
           </div>
           <div>
-            <span class="text-xl font-bold tracking-tight text-slate-900">Parking<span class="text-blue-600">Pro</span></span>
-            <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-blue-100 text-blue-700">50 Slots</span>
+            <span class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">PMS <span class="text-blue-600">2.0</span></span>
+            <span class="hidden sm:inline-block ml-2 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-blue-50 text-blue-700 border border-blue-200">3 Floors &bull; 90 Slots</span>
+            {% if current_user and hardware_mode == 'simulation' %}
+            <span class="hidden lg:inline-block ml-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-50 text-amber-700 border border-amber-200">Simulation Mode</span>
+            {% endif %}
           </div>
         </a>
 
-        <!-- Desktop Navigation Links -->
+        <!-- Desktop Navigation -->
         {% if current_user %}
-        <nav class="hidden md:flex items-center space-x-1 lg:space-x-3 text-sm font-medium">
-          <a href="{{ url_for('dashboard') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'dashboard' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="layout-dashboard" class="w-4 h-4 inline-block mr-1.5"></i>Dashboard
+        <nav class="hidden md:flex items-center space-x-1 text-sm font-medium">
+          <a href="{{ url_for('dashboard') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'dashboard' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Dashboard
           </a>
-          <a href="{{ url_for('slots') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'slots' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="grid-3x3" class="w-4 h-4 inline-block mr-1.5"></i>Slots (50)
+          <a href="{{ url_for('slots') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'slots' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Slots (90)
           </a>
-          <a href="{{ url_for('park_vehicle') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'park_vehicle' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="circle-parking" class="w-4 h-4 inline-block mr-1.5"></i>Park Vehicle
+          {% if is_ops %}
+          <a href="{{ url_for('gate_operations') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'gate_operations' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Smart Gate
           </a>
-          <a href="{{ url_for('history') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'history' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="clock" class="w-4 h-4 inline-block mr-1.5"></i>History
+          {% endif %}
+          <a href="{{ url_for('park_vehicle') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'park_vehicle' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Park
           </a>
-          {% if current_user.role == 'admin' %}
-          <a href="{{ url_for('user_management') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'user_management' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="users" class="w-4 h-4 inline-block mr-1.5"></i>Users
+          <a href="{{ url_for('gate_customer.customer_book') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'gate_customer.customer_book' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            Book
           </a>
-          <a href="{{ url_for('audit_logs') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'audit_logs' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="shield-check" class="w-4 h-4 inline-block mr-1.5"></i>Audit Logs
+          <a href="{{ url_for('history') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'history' %}text-blue-700 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
+            History
           </a>
-          <a href="{{ url_for('analytics') }}" class="px-3 py-2 rounded-lg transition-colors {% if request.endpoint == 'analytics' %}text-blue-600 bg-blue-50 font-semibold{% else %}text-slate-600 hover:text-slate-900 hover:bg-slate-100{% endif %}">
-            <i data-lucide="bar-chart-3" class="w-4 h-4 inline-block mr-1.5"></i>Reports
-          </a>
+          {% if not is_customer_role %}
+          <div class="relative group">
+            <button type="button" class="px-3 py-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 inline-flex items-center gap-1">
+              <span>Modules</span>
+              <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+            </button>
+            <div class="hidden group-hover:block absolute right-0 mt-1 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 text-xs">
+              {% if is_ops %}
+              <a href="{{ url_for('gate_customer.scanner') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Gate Scanner / ANPR</a>
+              <a href="{{ url_for('staff_infra.security') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Security &amp; Guards (5)</a>
+              <a href="{{ url_for('advanced.incidents') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Emergency &amp; Incidents</a>
+              <a href="{{ url_for('advanced.blacklist') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Restricted Vehicles</a>
+              {% endif %}
+              <a href="{{ url_for('staff_infra.employees') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Employees &amp; Payroll</a>
+              <a href="{{ url_for('staff_infra.lifts') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Lifts (2)</a>
+              <a href="{{ url_for('staff_infra.cameras') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">CCTV Cameras (5)</a>
+              <a href="{{ url_for('staff_infra.cleaning') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Cleaning Tasks (3 Floors)</a>
+              <a href="{{ url_for('advanced.maintenance') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Maintenance Tickets</a>
+              {% if is_finance %}
+              <div class="my-1 border-t border-slate-100"></div>
+              <a href="{{ url_for('finance.finance_dashboard') }}" class="block px-4 py-2 hover:bg-slate-50 font-semibold text-emerald-700">Finance &amp; Profit/Loss</a>
+              <a href="{{ url_for('analytics') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Analytics &amp; ML Forecast</a>
+              {% endif %}
+              {% if is_mgmt %}
+              <a href="{{ url_for('finance.pricing_config') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Pricing Rules</a>
+              <a href="{{ url_for('user_management') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">User Accounts</a>
+              {% endif %}
+              {% if is_audit %}
+              <a href="{{ url_for('audit_logs') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Audit Logs</a>
+              <a href="{{ url_for('advanced.backups') }}" class="block px-4 py-2 hover:bg-slate-50 font-medium">Backups &amp; Mode</a>
+              {% endif %}
+            </div>
+          </div>
           {% endif %}
         </nav>
 
-        <!-- Right Side: Role Badge & Profile -->
-        <div class="flex items-center gap-3">
-          {% if current_user.role == 'admin' %}
+        <!-- Right Side -->
+        <div class="flex items-center gap-2 sm:gap-3">
           <a href="{{ url_for('notifications') }}" class="relative p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg">
             <i data-lucide="bell" class="w-5 h-5"></i>
             {% if unread_notifications > 0 %}
-            <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+            <span class="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white"></span>
             {% endif %}
           </a>
-          {% endif %}
 
           <div class="flex items-center gap-2 pl-2 border-l border-slate-200">
             <div class="text-right hidden sm:block">
               <div class="text-xs font-semibold text-slate-800">{{ current_user.full_name }}</div>
-              <div class="text-[10px] uppercase font-bold tracking-wider 
-                {% if current_user.role == 'admin' %}text-purple-600
-                {% elif current_user.role == 'staff' %}text-blue-600
-                {% else %}text-emerald-600{% endif %}">
-                {{ current_user.role }}
+              <div class="text-[10px] uppercase font-bold tracking-wider text-blue-700">
+                {{ role_labels.get(current_user.role, current_user.role) }}
               </div>
             </div>
             <a href="{{ url_for('logout') }}" title="Logout" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
@@ -117,7 +123,6 @@
           <a href="{{ url_for('register') }}" class="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg shadow-sm">Register</a>
         </div>
         {% endif %}
-
       </div>
     </div>
   </header>
@@ -127,7 +132,7 @@
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
         {% for category, message in messages %}
-          <div class="flash-alert pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border backdrop-blur text-sm transition-all
+          <div class="flash-alert pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border backdrop-blur text-sm
             {% if category == 'success' %}bg-emerald-50/95 border-emerald-300 text-emerald-800
             {% elif category == 'danger' %}bg-rose-50/95 border-rose-300 text-rose-800
             {% elif category == 'warning' %}bg-amber-50/95 border-amber-300 text-amber-800
@@ -145,75 +150,60 @@
     {% endwith %}
   </div>
 
-  <!-- Main Container -->
+  <!-- Main Content -->
   <main class="flex-1 pb-safe md:pb-12">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       {% block content %}{% endblock %}
     </div>
   </main>
 
-  <!-- Mobile Bottom Navigation Bar (Visible only on mobile devices) -->
+  <!-- Mobile Bottom Navigation -->
   {% if current_user %}
   <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 shadow-2xl">
     <div class="flex items-center justify-around text-center">
-      
-      <a href="{{ url_for('dashboard') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'dashboard' %}text-blue-600 font-semibold{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+      <a href="{{ url_for('dashboard') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'dashboard' %}text-blue-600 font-semibold{% else %}text-slate-500{% endif %}">
         <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1">Home</span>
       </a>
-
-      <a href="{{ url_for('slots') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'slots' %}text-blue-600 font-semibold{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+      <a href="{{ url_for('slots') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'slots' %}text-blue-600 font-semibold{% else %}text-slate-500{% endif %}">
         <i data-lucide="grid-3x3" class="w-5 h-5"></i>
-        <span class="text-[11px] mt-1">Slots</span>
+        <span class="text-[11px] mt-1">90 Slots</span>
       </a>
-
+      {% if is_ops %}
+      <a href="{{ url_for('gate_operations') }}" class="flex flex-col items-center flex-1 py-1">
+        <div class="w-11 h-11 -mt-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/30 border-2 border-white">
+          <i data-lucide="scan-line" class="w-5 h-5"></i>
+        </div>
+        <span class="text-[11px] mt-0.5 text-blue-600 font-semibold">Gate</span>
+      </a>
+      {% else %}
       <a href="{{ url_for('park_vehicle') }}" class="flex flex-col items-center flex-1 py-1">
         <div class="w-11 h-11 -mt-5 rounded-full bg-blue-600 text-white flex items-center justify-center shadow-lg shadow-blue-500/30 border-2 border-white">
           <i data-lucide="plus" class="w-6 h-6"></i>
         </div>
         <span class="text-[11px] mt-0.5 text-blue-600 font-semibold">Park</span>
       </a>
-
-      <a href="{{ url_for('history') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'history' %}text-blue-600 font-semibold{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+      {% endif %}
+      <a href="{{ url_for('history') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint == 'history' %}text-blue-600 font-semibold{% else %}text-slate-500{% endif %}">
         <i data-lucide="clock" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1">History</span>
       </a>
-
-      {% if current_user.role == 'admin' %}
-      <a href="{{ url_for('user_management') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint in ['user_management', 'audit_logs', 'analytics'] %}text-blue-600 font-semibold{% else %}text-slate-500 hover:text-slate-800{% endif %}">
+      {% if is_mgmt %}
+      <a href="{{ url_for('user_management') }}" class="flex flex-col items-center flex-1 py-1 {% if request.endpoint in ['user_management', 'audit_logs', 'analytics'] %}text-blue-600 font-semibold{% else %}text-slate-500{% endif %}">
         <i data-lucide="shield-check" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1">Admin</span>
       </a>
       {% else %}
-      <a href="{{ url_for('logout') }}" class="flex flex-col items-center flex-1 py-1 text-slate-500 hover:text-rose-600">
+      <a href="{{ url_for('logout') }}" class="flex flex-col items-center flex-1 py-1 text-slate-500">
         <i data-lucide="log-out" class="w-5 h-5"></i>
         <span class="text-[11px] mt-1">Logout</span>
       </a>
       {% endif %}
-
     </div>
   </nav>
   {% endif %}
 
-  <!-- PWA Install Prompt Banner -->
-  <div id="pwa-install-prompt" class="hidden fixed bottom-20 md:bottom-6 left-4 right-4 md:left-auto md:right-6 md:max-w-md z-50 bg-slate-900 text-white p-4 rounded-2xl shadow-2xl border border-slate-700 flex items-center gap-4">
-    <div class="w-12 h-12 rounded-xl bg-blue-600 flex items-center justify-center text-white flex-shrink-0">
-      <i data-lucide="smartphone" class="w-6 h-6"></i>
-    </div>
-    <div class="flex-1 min-w-0">
-      <h4 class="text-sm font-semibold">Install ParkingPro App</h4>
-      <p class="text-xs text-slate-300">Add to your home screen for instantaneous 1-tap mobile parking access.</p>
-    </div>
-    <div class="flex items-center gap-2">
-      <button id="pwa-install-btn" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 hover:bg-blue-500 rounded-lg shadow">Install</button>
-      <button id="pwa-dismiss-btn" class="p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
-    </div>
-  </div>
-
-  <!-- Scripts -->
   <script src="/static/js/app.js"></script>
-  <script>
-    lucide.createIcons();
-  </script>
+  <script>lucide.createIcons();</script>
 </body>
 </html>
